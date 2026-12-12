@@ -1,0 +1,9 @@
+* text=auto eol=lf
+# Preserve source snapshot bytes, including original URDF CRLF line endings.
+robot/** -text
+config/robot/** -text
+*.STL -text
+*.stl -text
+*.png -text
+*.jpg -text
+*.jpeg -text

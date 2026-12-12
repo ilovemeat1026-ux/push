@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>电梯按钮 · 标定与预览</title>
+<style>
+:root{color-scheme:dark;font:16px/1.6 system-ui,sans-serif;background:#111827;color:#e5e7eb}*{box-sizing:border-box}body{margin:0}main{max-width:1120px;margin:auto;padding:24px}h1{font-size:25px;margin:0}header p{color:#9ca3af;margin:5px 0 20px}.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:16px 0}button,select{font:inherit;padding:9px 15px;border:1px solid #475569;border-radius:8px;background:#243247;color:#f8fafc;cursor:pointer}button.primary{background:#2563eb;border-color:#2563eb}button:disabled{opacity:.4;cursor:default}button.active{outline:2px solid #93c5fd}.stage{background:#030712;border:1px solid #334155;border-radius:12px;overflow:hidden;max-width:960px;min-height:220px}canvas,#live{width:100%;height:auto;display:block}canvas{touch-action:none;cursor:crosshair}#live[hidden],canvas[hidden]{display:none}.status{display:flex;gap:15px;flex-wrap:wrap;font-size:14px;color:#cbd5e1}.pill{border:1px solid #475569;border-radius:25px;padding:2px 10px}#message{padding:13px 16px;border-left:4px solid #60a5fa;background:#1e293b;margin:14px 0;white-space:pre-wrap;overflow-wrap:anywhere}#message.error{border-color:#fb7185}#message.success{border-color:#4ade80}.steps{color:#cbd5e1}details{margin-top:18px;color:#94a3b8}#saved{overflow-wrap:anywhere;font-size:14px;color:#a5b4fc}#metrics{font-variant-numeric:tabular-nums}small{color:#94a3b8}a{color:#93c5fd}
+</style></head><body><main>
+<header><h1>电梯按钮 · 标定与预览</h1><p>调试时标记一次面板和上行按钮，再检查自动识别结果。</p></header>
+<div class="status"><span id="camera" class="pill">相机连接中…</span><span id="mode" class="pill">实时预览</span><span>仅采图与识别 · 不控制机器人</span></div>
+<div class="toolbar"><label>场地 <select id="scene"><option value="lab">实验室</option><option value="competition">比赛现场</option></select></label><button id="freeze" class="primary">① 冻结并采集</button><button id="liveButton">返回实时画面</button></div>
+<div class="stage"><img id="live" src="/stream" alt="机器人实时彩色画面"><canvas id="canvas" width="640" height="480" hidden aria-label="冻结图像，拖动框选面板，再点击上行按钮中心"></canvas></div>
+<div class="toolbar"><button id="panel" disabled>② 框选整个面板</button><button id="button" disabled>③ 点击上行按钮中心</button><button id="save" class="primary" disabled>④ 保存参考</button><button id="match" disabled>⑤ 连续检查匹配</button></div>
+<div id="message" role="status" aria-live="polite">先调整站位，看到清晰完整的面板后，点击“冻结并采集”。</div>
+<div id="metrics"></div><div id="saved"></div>
+<details><summary>如何操作和判断结果</summary><ol class="steps"><li>让面板完整进入画面，机器人停稳后冻结。冻结图和彩色对齐深度来自同一组采集。</li><li>拖动框住面板，尽量包含文字、边缘等自然特征；松开后点击上行按钮中心。可以重新框选或重新点击。</li><li>保存成功后开始连续检查。绿色框是识别到的面板，红圈是推算出的按钮中心，需要你核对是否正确。</li><li>“匹配成功”不代表按键成功，也不代表已经能够控制手臂。实验室和比赛现场的参考分开保存。</li></ol><p>参考和RGB-D采集保存在机器人用户数据目录。关闭浏览器不会关闭相机服务；单独运行采图脚本前请先停止该服务。</p></details>
+</main><script>
+'use strict';
+const $=id=>document.getElementById(id), canvas=$('canvas'), ctx=canvas.getContext('2d');
+let frozen=null, picture=null, panel=null, button=null, tool='panel', drag=null;
+let ref=null, checking=false, epoch=0, busy=false;
+function message(text,kind=''){ $('message').textContent=text; $('message').className=kind; }
+function controls(){
+ $('freeze').disabled=busy; $('scene').disabled=busy||!!frozen;
+ $('panel').disabled=busy||!frozen||checking; $('button').disabled=busy||!panel||checking;
+ $('save').disabled=busy||!frozen||!panel||!button||checking;
+ $('match').disabled=busy||!ref; $('match').textContent=checking?'停止匹配检查':'⑤ 连续检查匹配';
+ $('panel').classList.toggle('active',tool==='panel'&&!!frozen&&!checking);
+ $('button').classList.toggle('active',tool==='button'&&!!frozen&&!checking);
+}
+async function api(path,data){
+ const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+ const body=await response.json(); if(!response.ok)throw Error(body.error||'请求失败'); return body;
+}
+function loadImage(url){return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('图像加载失败，请重试'));im.src=url;});}
+function paint(){
+ if(!picture)return;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(picture,0,0,canvas.width,canvas.height);
+ if(panel){ctx.strokeStyle='#4ade80';ctx.lineWidth=2;ctx.strokeRect(...panel);}
+ if(button){ctx.strokeStyle='#fb7185';ctx.lineWidth=2;ctx.beginPath();ctx.arc(...button,9,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(button[0]-13,button[1]);ctx.lineTo(button[0]+13,button[1]);ctx.moveTo(button[0],button[1]-13);ctx.lineTo(button[0],button[1]+13);ctx.stroke();}
+}
+function stopCheck(){checking=false;epoch++;controls();}
+function live(){stopCheck();frozen=null;picture=null;panel=null;button=null;drag=null;$('canvas').hidden=true;$('live').hidden=false;$('live').src='/stream';$('mode').textContent='实时预览';$('metrics').textContent='';controls();}
+$('liveButton').onclick=()=>{if(busy)return;live();message('已返回实时画面。保存过的参考仍可用于匹配检查。');};
+$('freeze').onclick=async()=>{
+ stopCheck();busy=true;controls();message('正在采集对应的彩色与深度画面…');
+ try{
+  const shot=await api('/api/freeze',{scene:$('scene').value});
+  const im=await loadImage(shot.image);frozen=shot;picture=im;panel=null;button=null;tool='panel';
+  canvas.width=shot.width;canvas.height=shot.height;$('live').hidden=true;$('live').removeAttribute('src');canvas.hidden=false;$('mode').textContent='已冻结 · 可标注';
+  paint();message('请在图上拖动，框选整个面板（包含文字和边缘），再点击上行按钮中心。');
+ }catch(e){message(e.message,'error');}finally{busy=false;controls();}
+};
+$('panel').onclick=()=>{tool='panel';controls();message('按住并拖动，重新框选整个面板。');};
+$('button').onclick=()=>{tool='button';controls();message('点击“↑”按钮的中心，红色十字会标记位置。');};
+function point(event){const r=canvas.getBoundingClientRect();return [Math.max(0,Math.min(canvas.width-1,(event.clientX-r.left)*canvas.width/r.width)),Math.max(0,Math.min(canvas.height-1,(event.clientY-r.top)*canvas.height/r.height))];}
+canvas.onpointerdown=event=>{
+ if(!frozen||checking||busy)return;event.preventDefault();const p=point(event);
+ if(tool==='panel'){drag=p;button=null;panel=null;canvas.setPointerCapture(event.pointerId);paint();}
+ else if(panel){if(p[0]<panel[0]||p[1]<panel[1]||p[0]>=panel[0]+panel[2]||p[1]>=panel[1]+panel[3]){message('请点击面板框内的上行按钮中心。','error');return;}button=p;paint();controls();message('标注完成。确认绿框和红色十字后，点击“保存参考”。');}
+};
+canvas.onpointermove=event=>{if(!drag)return;const p=point(event);panel=[Math.round(Math.min(drag[0],p[0])),Math.round(Math.min(drag[1],p[1])),Math.round(Math.abs(p[0]-drag[0])),Math.round(Math.abs(p[1]-drag[1]))];paint();};
+canvas.onpointerup=event=>{if(!drag)return;canvas.onpointermove(event);drag=null;if(!panel||Math.min(panel[2],panel[3])<40){panel=null;paint();message('面板框太小，请重新框选，最小边需要40像素。','error');}else{tool='button';message('面板已框选。现在点击上行“↑”按钮中心。');}controls();};
+canvas.onpointercancel=()=>{drag=null;panel=null;paint();controls();};
+$('save').onclick=async()=>{
+ busy=true;controls();message('正在检查面板特征和按钮附近深度…');
+ try{const result=await api('/api/save',{id:frozen.id,panel,button});ref=result.id;$('saved').textContent='参考已保存：'+result.reference;$('metrics').textContent='参考距离 '+result.depth_m.toFixed(3)+' 米 · 面板特征 '+result.feature_count+' 个';frozen=null;message('参考保存成功。点击“连续检查匹配”，核对红圈是否持续落在正确按钮上。','success');}
+ catch(e){message(e.message,'error');}finally{busy=false;controls();}
+};
+async function checkLoop(version){
+ if(!checking||version!==epoch)return;
+ try{
+  const report=await api('/api/match',{id:ref,scene:$('scene').value});
+  const im=await loadImage('data:image/jpeg;base64,'+report.image_b64);
+  if(!checking||version!==epoch)return;
+  $('live').hidden=true;$('live').removeAttribute('src');canvas.hidden=false;canvas.width=im.width;canvas.height=im.height;ctx.drawImage(im,0,0);
+  message(report.message,report.matched?'success':'error');
+  $('metrics').textContent='采集帧 '+report.sequence+' · 识别耗时 '+report.match_ms+' ms'+(report.matched?' · 按钮距离 '+report.depth_m.toFixed(3)+' 米 · 深度差 '+(report.depth_error_m*100).toFixed(1)+' 厘米':'');
+ }catch(e){if(checking&&version===epoch){message(e.message,'error');$('metrics').textContent='当前结果不可用';ctx.fillStyle='#111827';ctx.fillRect(0,0,canvas.width,canvas.height);}}
+ if(checking&&version===epoch)setTimeout(()=>checkLoop(version),500);
+}
+$('match').onclick=()=>{if(checking){stopCheck();live();message('已停止匹配检查，返回实时画面。');return;}frozen=null;panel=null;button=null;checking=true;epoch++;$('mode').textContent='连续匹配检查';controls();checkLoop(epoch);};
+$('scene').onchange=async()=>{live();ref=null;$('saved').textContent='';await status();controls();message('已切换场地，请使用该场地的参考或重新采集。');};
+async function status(){
+ try{const response=await fetch('/api/status',{cache:'no-store'});if(!response.ok)throw Error();const s=await response.json();$('camera').textContent=s.ready?'相机在线 · RGB-D '+s.fps+' 帧/秒':'相机未就绪';$('camera').style.color=s.ready?'#86efac':'#fda4af';if(!s.ready&&s.error)message(s.error,'error');if(!ref&&s.references[$('scene').value]){ref=s.references[$('scene').value];$('saved').textContent='已加载该场地最近保存的参考。';controls();}}
+ catch(e){$('camera').textContent='连接断开';$('camera').style.color='#fda4af';}
+}
+$('live').onerror=()=>{if(!$('live').hidden)message('实时画面连接中断，请点击“返回实时画面”重连。','error');};
+controls();status();setInterval(status,2000);
+</script></body></html>

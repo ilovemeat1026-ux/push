@@ -1,0 +1,46 @@
+{
+  "bounds": {
+    "torso": {
+      "low": [
+        -0.06664290279150009,
+        -0.10771293193101883,
+        -0.009939233772456646
+      ],
+      "high": [
+        0.08362693339586258,
+        0.10771457850933075,
+        0.30036330223083496
+      ],
+      "sha256": "e96d023f0368a4e3450b86ca5d4f10227d8141156a373e7da8cb3c93266523e0",
+      "source": "https://github.com/unitreerobotics/unitree_ros/blob/master/robots/g1_description/meshes/torso_link.STL"
+    },
+    "head": {
+      "low": [
+        -0.062392719351291655,
+        -0.07777460664510727,
+        0.2707958719730377
+      ],
+      "high": [
+        0.0779475269088745,
+        0.07781664282083511,
+        0.4765725932121277
+      ],
+      "sha256": "005fb67fbd3eff94aa8bf4a6e83238174e9f91b6721f7111594322f223724411",
+      "source": "https://github.com/unitreerobotics/unitree_ros/blob/master/robots/g1_description/meshes/head_link.STL"
+    },
+    "hand": {
+      "low": [
+        9.795303049031645e-05,
+        -0.02996004745364189,
+        -0.041526541113853455
+      ],
+      "high": [
+        0.2533150613307953,
+        0.04240712523460388,
+        0.06495612114667892
+      ],
+      "sha256": "0729aff1ac4356f9314de13a46906267642e58bc47f0d8a7f17f6590a6242ccf"
+    }
+  },
+  "physical_glove_and_camera_mount_verified": false
+}

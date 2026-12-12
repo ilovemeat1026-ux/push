@@ -1,0 +1,10 @@
+{
+  "g1_23dof.urdf": {
+    "source": "https://raw.githubusercontent.com/unitreerobotics/unitree_ros/master/robots/g1_description/g1_23dof.urdf",
+    "sha256": "5d5a7380ec2f747e82dfd7c61fe70515715d413c3521a02911ef5dd9a007e374"
+  },
+  "g1_29dof.urdf": {
+    "source": "https://raw.githubusercontent.com/unitreerobotics/unitree_ros/master/robots/g1_description/g1_29dof.urdf",
+    "sha256": "e1dc89366bf96aa33ba4ef211884f6d81320ddd2ac6f8b1ad82986e64008be31"
+  }
+}

@@ -1,0 +1,1 @@
+当前quick_r3单独使用contact_guard_quick_r3.hpp：软残差1.5Nm持续120ms；原始力矩变化2Nm和额外跟随误差0.02rad硬保护不变。其余版本仍使用原contact_guard_r2.hpp。16:25记录触发轴为右肘，残差1.0679Nm，跟随变化0.01725rad；未证实外部接触。离线故障样本回归、硬保护测试及原生自检通过，未做实机按压验证。不增加规划行程、不放宽墙面模型穿透保护。备份：/home/lxy/GuideBot_auto_wall_press_fix_20261211/contact_r3/before。

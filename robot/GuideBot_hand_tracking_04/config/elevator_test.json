@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "purpose": "lab_preparation_then_supervised_elevator_trial",
+  "target_button_height_m": 1.10,
+  "finger_candidate": "middle_fingertip",
+  "height_to_joint_mapping": null,
+  "visual_servo_calibrated": false,
+  "automatic_navigation_press_enabled": false,
+  "note": "Target height is a requested measurement, not a calibrated joint target. Runtime arm limits are fixed in native code."
+}

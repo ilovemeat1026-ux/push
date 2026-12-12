@@ -1,0 +1,36 @@
+{
+  "source": "https://raw.githubusercontent.com/unitreerobotics/unitree_ros/master/robots/g1_description/meshes/right_wrist_roll_rubber_hand.STL",
+  "sha256": "0729aff1ac4356f9314de13a46906267642e58bc47f0d8a7f17f6590a6242ccf",
+  "triangles": 69630,
+  "frame": "right_wrist_roll_rubber_hand",
+  "mesh_bounds_model_m": {
+    "min": [
+      9.795303049031645e-05,
+      -0.02996004745364189,
+      -0.041526541113853455
+    ],
+    "max": [
+      0.2533150613307953,
+      0.04240712523460388,
+      0.06495612114667892
+    ],
+    "span": [
+      0.25321710109710693,
+      0.07236717641353607,
+      0.10648266226053238
+    ]
+  },
+  "front_surface_model_m": [
+    0.25210291147232056,
+    0.03624403849244118,
+    0.008137346245348454
+  ],
+  "tip_selection": "vertices within 2mm of maximum local X",
+  "official_ik_reference_m": [
+    0.2,
+    0,
+    0
+  ],
+  "actual_glove_contact_verified": false,
+  "motion_enabled": false
+}

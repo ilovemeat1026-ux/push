@@ -1,0 +1,29 @@
+{
+  "platform": "Linux-5.10.104-tegra-aarch64-with-glibc2.29",
+  "machine": "aarch64",
+  "python": "Python 3.8.10",
+  "compiler": "g++ (Ubuntu 9.4.0-1ubuntu1~20.04.2) 9.4.0",
+  "sdk_root": "/opt/unitree_robotics/unitree_sdk2",
+  "sdk_git_revision": null,
+  "sdk_upstream": "https://github.com/unitreerobotics/unitree_sdk2",
+  "artifacts": {
+    "include/unitree/robot/g1/loco/g1_loco_client.hpp": {
+      "sha256": "d9aabe78918312c2ec60c5df94653e81319eb6730cc1479372a09849d99cd361",
+      "bytes": 8538
+    },
+    "lib/aarch64/libunitree_sdk2.a": {
+      "sha256": "a084cc0087b6dc1b6361f874aabed8bd525f0574b3b2228f91b4b512e1bf035e",
+      "bytes": 29058788
+    },
+    "thirdparty/lib/aarch64/libddscxx.so": {
+      "sha256": "e409c1c6476c548053e2d4029244ba39923d35c4b981646d18aeea9d949dc7bc",
+      "bytes": 3137200
+    },
+    "thirdparty/lib/aarch64/libddsc.so": {
+      "sha256": "d44b7eb58154808b495e96bcd0e4fb3bca230eee0f68b893b911795fe521a10f",
+      "bytes": 7622320
+    }
+  },
+  "librealsense_version": "not determined from sampled headers",
+  "motion_started": false
+}

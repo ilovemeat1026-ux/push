@@ -1,0 +1,16 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>05 方块与指端实时画面</title><style>body{background:#111827;color:#eee;font:18px sans-serif;margin:20px}main{display:flex;flex-wrap:wrap;gap:20px}section{flex:1;min-width:300px;max-width:800px}img{width:100%;background:#222}p{white-space:pre-wrap;line-height:1.6}a{color:#93c5fd}button{padding:10px}</style>
+<h2>05 · 方块与指端实时画面</h2><p>这里显示实时流；采集参考时的冻结图请到标注页面查看。此页不控制手臂。</p><button id="retry">重新连接两个视频</button><p id="camera">正在连接相机…</p><main><section><h3>墙面方块</h3><img id="wall" src="/wall/stream"><p id="wallStatus"></p></section><section><h3>指端</h3><img id="hand" src="/hand-track/stream"><p id="handStatus"></p></section></main><p><a href="/wall">方块标注</a> · <a href="/hand">指端标注</a></p>
+<script>
+const $=id=>document.getElementById(id),paths={wall:'/wall/stream',hand:'/hand-track/stream'},watch={};
+function reconnect(id){const img=$(id),w=watch[id]||(watch[id]={});if(w.retry&&performance.now()-w.retry<1500)return;w.retry=performance.now();w.changed=performance.now();w.hash=null;img.removeAttribute('src');setTimeout(()=>img.src=paths[id],100);}
+for(const id of Object.keys(paths)){$(id).onerror=()=>reconnect(id);watch[id]={changed:performance.now()};}
+$('retry').onclick=()=>{reconnect('wall');reconnect('hand');};
+async function get(path){const r=await fetch(path,{cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(d.error||'连接中断');return d;}
+async function tick(){try{const s=await get('/api/status');$('camera').textContent=s.ready?'相机正在更新 · 帧 '+s.sequence+' · '+s.fps+' 帧/秒':('相机恢复中，自动动作应保持：'+(s.error||'等待新图像'));
+ const results=await Promise.allSettled([get('/api/wall/status'),get('/api/hand-track')]);
+ if(results[0].status==='fulfilled'){const w=results[0].value;$('wallStatus').textContent=(w.stable?'方块稳定':w.detected?'方块已找到，等待稳定':'方块未找到')+' · 深度 '+(w.depth_m==null?'无效':w.depth_m.toFixed(3)+' 米');}else $('wallStatus').textContent='等待方块视频恢复';
+ if(results[1].status==='fulfilled'){const h=results[1].value;$('handStatus').textContent=(h.matched?'指端已找到':'指端未找到')+' · '+(h.position_3d_valid?'深度 '+h.depth_m.toFixed(3)+' 米':h.depth_reason||h.reason||'深度无效');}else $('handStatus').textContent='等待指端视频恢复';
+}catch(e){$('camera').textContent='连接中断，正在重连：'+e.message;reconnect('wall');reconnect('hand');}setTimeout(tick,500);}
+const canvas=document.createElement('canvas');canvas.width=640;canvas.height=480;const ctx=canvas.getContext('2d',{willReadFrequently:true});
+setInterval(()=>{for(const id of Object.keys(paths)){const img=$(id),w=watch[id];if(!img.naturalWidth){reconnect(id);continue;}try{ctx.drawImage(img,0,0,640,480);const data=ctx.getImageData(0,0,640,480).data;let hash=2166136261;for(let i=0;i<data.length;i+=64)hash=Math.imul(hash^data[i],16777619);if(w.hash!==hash){w.hash=hash;w.changed=performance.now();}else if(performance.now()-w.changed>2000)reconnect(id);}catch(e){reconnect(id);}}},500);tick();
+</script></html>

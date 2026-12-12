@@ -1,0 +1,15 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>指端参考准备</title>
+<style>body{font:17px/1.7 system-ui;background:#111827;color:#eee;max-width:960px;margin:20px auto;padding:15px}button{font:inherit;padding:8px 14px;margin:8px;background:#2563eb;color:white;border:0;border-radius:6px}canvas,img{width:100%;height:auto}canvas{touch-action:none}#message{white-space:pre-wrap;color:#93c5fd}a{color:#93c5fd}</style>
+<h2>指端参考 · 只需调试时准备一次</h2><p>让固定的实际接触指端完整进入画面。冻结后点击指端接触区域，再保存。不能用手腕或其他物体代替指端。</p>
+<button id="freeze">冻结机器人画面</button><button id="live">返回实时画面</button><button id="save" disabled>保存指端参考</button>
+<img id="stream" src="/stream"><canvas id="canvas" width="640" height="480" hidden></canvas>
+<p><label><input id="confirm" type="checkbox">我确认标记的是准备按按钮的实际固定接触点</label></p><div id="message">这是准备步骤，不会移动机器人。</div><p><a href="/">返回面板标注</a></p>
+<script>
+const $=id=>document.getElementById(id),c=$('canvas'),ctx=c.getContext('2d');let shot=null,point=null,image=null;
+async function post(path,body){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error(d.error);return d;}
+function paint(){ctx.drawImage(image,0,0,c.width,c.height);if(point){ctx.strokeStyle='#fb7185';ctx.lineWidth=2;ctx.beginPath();ctx.arc(...point,6,0,Math.PI*2);ctx.stroke();ctx.strokeRect(point[0]-40,point[1]-40,80,80);}}
+$('freeze').onclick=async()=>{try{shot=await post('/api/freeze',{scene:'lab'});point=null;$('save').disabled=true;image=new Image();image.onload=()=>{c.width=image.width;c.height=image.height;c.hidden=false;$('stream').hidden=true;$('stream').removeAttribute('src');paint();$('message').textContent='点击完整可见的指端接触区域。周围方框也需要完整在画面内。';};image.src=shot.image;}catch(e){$('message').textContent=e.message;}};
+c.onpointerdown=e=>{if(!shot)return;const r=c.getBoundingClientRect();point=[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height];paint();$('save').disabled=false;};
+$('live').onclick=()=>{c.hidden=true;$('stream').hidden=false;$('stream').src='/stream';shot=null;point=null;$('save').disabled=true;};
+$('save').onclick=async()=>{try{if(!$('confirm').checked)throw Error('请确认这是实际固定接触点');const d=await post('/api/hand',{id:shot.id,point,confirmed:true});$('message').textContent='指端参考已保存：'+d.path+'\n下一步在实验室进行视觉—关节标定。';$('save').disabled=true;}catch(e){$('message').textContent=e.message;}};
+</script></html>

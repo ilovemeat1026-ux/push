@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "tool": "original_rubber_hand",
+  "source": "operator_observed_20mm_gap_at_historical_stop",
+  "observed_gap_m": 0.02,
+  "reference_model_gap_m": -0.0049365267445943915,
+  "clearance_offset_m": 0.024936526744594394,
+  "reference_q_rad": [
+    0.22937807440757751,
+    0.27677568793296814,
+    -0.08435696363449097,
+    0.8110084533691406,
+    -0.008868326433002949,
+    -1.5192761421203613,
+    -0.09442371129989624,
+    0.03616839274764061,
+    0.9198851585388184,
+    0.00453003728762269
+  ],
+  "reference_normal_torso": [
+    -0.9880039474713455,
+    -0.13113960526305093,
+    -0.08155123366626457
+  ],
+  "reference_target_torso_m": [
+    0.4859535435742136,
+    0.037563117378405717,
+    0.4237633698781702
+  ],
+  "calibration_sha256": "fd513924e7788711dc2b1af635468782551a68b146092d7bd24fe922437c1a91",
+  "reference_plan": "/home/lxy/.local/state/guidebot/auto_wall_press_01/20261211_194203_851631/arm_plan.json",
+  "contact_verified": false,
+  "max_offset_m": 0.03
+}

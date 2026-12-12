@@ -1,0 +1,3 @@
+# Collaboration rules
+
+Read README.md and docs/KNOWN_ISSUES.md first. The directories under robot/ are a checksummed robot snapshot, not a verified production controller. Preserve existing controller interlocks and operator RUN/PRESS initiation. Do not run robot motion, calibration motion, or restart robot services during repository maintenance. Building, syntax checks and explicit offline tests are allowed. The source snapshot excludes binaries and real capture sessions; do not claim hardware success based on offline checks. Treat the two main entry points as separate experiments and describe any intentional synchronization explicitly. Existing per-directory AGENTS.md instructions apply within those directories.

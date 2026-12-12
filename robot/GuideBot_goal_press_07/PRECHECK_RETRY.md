@@ -1,0 +1,1 @@
+启动预检失败以结构化BASE_REJECT报告schema=1、phase=precheck、motor_commands_sent=0、retryable和具体reasons。视觉未就绪、状态样本短暂过期、底盘/机身/腰未静止为可等待项；模式错误、非有限数据、手臂未收回、遥控按钮、倾斜/硬速度越限为不可忽略项。仅未见BASE_BEGIN且退出码2、无命令、明确retryable的拒绝允许上层停车等待并重新识别规划；不将拒绝当作成功移动，不吞掉崩溃。预检退出规避现有DDS析构异常，不发布零速度或运动命令。37项离线测试及原生编译通过，未做实机动作。备份：/home/lxy/GuideBot_auto_wall_press_fix_20261211/precheck_retry/before。

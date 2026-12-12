@@ -1,0 +1,21 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>墙面方块测试</title><style>body{background:#111827;color:#eee;font:18px sans-serif;max-width:900px;margin:24px auto;padding:12px}button{padding:12px;margin:6px}canvas,#tracked{width:100%;max-width:640px;display:block}#msg{white-space:pre-wrap;line-height:1.7}</style>
+<h2>墙面视觉02 · 方块跟踪与停稳检查</h2><p>只采图和检查，不控制机器人。绿色轮廓和红十字应落在胶带方块上；触碰尚未验证。</p>
+<button id="latest">加载刚才冻结的画面</button><button id="save" disabled>确认方块并保存墙面目标</button><button id="check">开始实时检查</button><button id="stop">停止检查</button>
+<img id="tracked" hidden alt="方块连续跟踪画面"><canvas id="canvas"></canvas><p id="msg">正在加载最近的冻结图…</p>
+<script>
+const $=id=>document.getElementById(id),c=$('canvas'),ctx=c.getContext('2d');let capture=null,center=null,running=false,generation=0;
+async function call(data){const response=await fetch('/api/wall',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const r=await response.json();if(!response.ok)throw Error(r.error);return r;}
+let previousPaint=0;
+async function show(r){const im=new Image();await new Promise((resolve,reject)=>{im.onload=resolve;im.onerror=reject;im.src='data:image/jpeg;base64,'+r.image_b64;});c.width=im.width;c.height=im.height;ctx.drawImage(im,0,0);const now=performance.now(),fps=previousPaint?1000/(now-previousPaint):0;previousPaint=now;$('msg').textContent=(r.detected?'已找到唯一方块，请核对绿框和红十字。':'未找到唯一方块，请停止检查并在冻结图中点击方块中心。')+'\n相机深度：'+(r.depth_m==null?'无效':r.depth_m.toFixed(3)+' 米')+'\n'+(r.saved?'已单独保存：'+r.saved:'')+(r.sequence?'\n采集帧：'+r.sequence+' · 页面刷新约 '+fps.toFixed(1)+' 帧/秒':'');}
+function stop(){running=false;generation++;$('tracked').hidden=true;$('tracked').removeAttribute('src');c.hidden=false;}
+async function load(){stop();try{const r=await call({action:'latest'});capture=r.capture_id;center=r.target?r.target.center:null;await show(r);$('save').disabled=!r.detected||r.depth_m==null;}catch(e){$('msg').textContent=e.message;}}
+$('latest').onclick=load;$('stop').onclick=stop;
+c.onclick=async e=>{if(running||!capture)return;const b=c.getBoundingClientRect();center=[(e.clientX-b.left)*c.width/b.width,(e.clientY-b.top)*c.height/b.height];try{const r=await call({action:'latest',capture_id:capture,center});await show(r);$('save').disabled=!r.detected||r.depth_m==null;}catch(e){$('msg').textContent=e.message;}};
+$('save').onclick=async()=>{try{await show(await call({action:'save',capture_id:capture,center,confirmed:true}));}catch(e){$('msg').textContent=e.message;}};
+$('check').onclick=()=>{stop();running=true;$('save').disabled=true;c.hidden=true;$('tracked').hidden=false;$('tracked').src='/wall/stream';const epoch=generation;let previousSeq=null,previousTime=performance.now();
+async function tick(){try{const response=await fetch('/api/wall/status',{cache:'no-store'}),r=await response.json();if(!response.ok)throw Error(r.error);if(!running||epoch!==generation)return;
+const now=performance.now(),fps=previousSeq===null?0:(r.sequence-previousSeq)*1000/(now-previousTime);previousSeq=r.sequence;previousTime=now;
+$('msg').textContent=(r.stable?'视觉已锁定：中心和深度持续稳定；不代表手臂停稳或已经接触。':r.detected?'已跟踪，正在等待画面停稳。':'目标丢失：不把预测位置当作检测结果。')+'\n相机深度：'+(r.depth_m==null?'无效':r.depth_m.toFixed(3)+' 米')+'\n采集帧：'+r.sequence+' · 采集更新约 '+fps.toFixed(1)+' 帧/秒\n'+(r.reference_saved?'已使用保存的墙面目标约束。':'尚未保存墙面目标，请先停止检查并确认保存。')+'\n搜索：'+(r.search_mode==='local'?'局部ROI':r.search_mode==='full_fallback'?'同帧全图补检':'全图重搜')+' · 中心波动 '+(r.jitter_px??'—')+' px · 漂移 '+(r.speed_px_s??'—')+' px/s · 深度波动 '+(r.depth_span_mm??'—')+' mm\n矩形几何 + 卡尔曼中心平滑 + 原始测量停稳检查；不控制手臂。';
+}catch(e){if(running&&epoch===generation)$('msg').textContent=e.message;}if(running&&epoch===generation)setTimeout(tick,400);}tick();};
+$('tracked').onerror=()=>{if(running)$('msg').textContent='连续画面连接中断，请停止后重新开始检查。';};load();
+</script></html>
